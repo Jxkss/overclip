@@ -69,7 +69,11 @@ settings; if remote control is off, Settings → Recording can turn it on while 
 
 > **Clips with no sound in Windows' Photos or Media Player?** They were probably recorded with
 > 7.1 surround audio (surround headsets, SteelSeries Sonar…), which Windows' own apps can't decode.
-> With AMD Software, set Settings → Recording → Audio channels to **Stereo**.
+> Overclip converts new 7.1 clips to stereo right after they're saved (Settings → Recording →
+> **Convert 7.1 audio to stereo**, on by default). The video is copied untouched and the original
+> goes to the Recycle Bin; **Check existing clips** fixes older ones. This needs
+> [FFmpeg](https://ffmpeg.org) (`winget install Gyan.FFmpeg`). AMD's own **Stereo** audio option
+> helps too, but doesn't catch every clip.
 
 ## Install
 

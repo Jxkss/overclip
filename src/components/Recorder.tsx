@@ -2,7 +2,17 @@ import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState } from "react";
 import { formatSeconds, type Recorder } from "../hooks/useRecorder";
 import { useSettings } from "../settings";
-import type { ClipEntry, HotkeySet, ObsSettings, RecorderId, RecorderOverview, RecorderSettings } from "../types/ipc";
+import { useTauriEvent } from "../hooks/common";
+import type {
+  AudioFixScan,
+  AudioFixStatus,
+  ClipEntry,
+  HotkeySet,
+  ObsSettings,
+  RecorderId,
+  RecorderOverview,
+  RecorderSettings,
+} from "../types/ipc";
 import { FolderField, Keys, Row, Segmented, ShortcutInput, Slider, Toggle } from "./controls";
 import { Icon, IconButton, useToast } from "./ui";
 
@@ -665,6 +675,65 @@ export function RecorderPicker({ rec }: { rec: Recorder }) {
   );
 }
 
+function SurroundAudioFix() {
+  const toast = useToast();
+  const { settings, update } = useSettings();
+  const [st, setSt] = useState<AudioFixStatus | null>(null);
+  const refresh = () => void invoke<AudioFixStatus>("audio_fix_status").then(setSt, () => {});
+  useEffect(refresh, []);
+  useTauriEvent<AudioFixScan>("audio-fix-scan", (r) => {
+    refresh();
+    toast(
+      r.fixed
+        ? `Converted ${r.fixed} of ${r.checked} clips to stereo${r.failed ? ` (${r.failed} couldn't be converted)` : ""}`
+        : `Checked ${r.checked} clips: none had 7.1 audio${r.failed ? ` (${r.failed} couldn't be read)` : ""}`,
+    );
+  });
+  if (!settings) return null;
+  const scan = async () => {
+    try {
+      await invoke("audio_fix_scan");
+      setSt((s) => (s ? { ...s, scanning: true } : s));
+      toast("Checking your clips…");
+    } catch (e) {
+      toast(String(e), "error");
+    }
+  };
+  return (
+    <>
+      <Row
+        title="Convert 7.1 audio to stereo"
+        description="Surround headsets and apps like SteelSeries Sonar can make recorders save 7.1 audio, which Windows' Media Player, Photos and its trimmer can't play. New clips with 7.1 audio are converted right after they're saved: the video is copied untouched and the original goes to the Recycle Bin."
+      >
+        <Toggle
+          label="Convert 7.1 audio to stereo"
+          checked={settings.fixSurroundAudio}
+          onChange={(fixSurroundAudio) => update({ fixSurroundAudio })}
+        />
+      </Row>
+      {st && !st.ffmpeg ? (
+        <div className="rec-note">
+          <Icon name="info" size={15} />
+          <span>
+            This needs FFmpeg, which wasn't found. Install it with <code>winget install Gyan.FFmpeg</code>, then reopen
+            Settings.
+          </span>
+        </div>
+      ) : (
+        <div className="rec-note">
+          <Icon name="check" size={15} />
+          <span>
+            Using FFmpeg{st?.fixed ? `; ${st.fixed} clip${st.fixed === 1 ? "" : "s"} converted since Overclip started` : ""}.
+          </span>
+          <button type="button" className="ab-btn" disabled={!st || st.scanning} onClick={() => void scan()}>
+            {st?.scanning ? "Checking…" : "Check existing clips"}
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
 export function RecordingSettings({ rec }: { rec: Recorder }) {
   const toast = useToast();
   const { settings, update } = useSettings();
@@ -689,6 +758,7 @@ export function RecordingSettings({ rec }: { rec: Recorder }) {
       <Row title="Recorder buttons in Overclip" description="Save replay, Record and Screenshot in the gallery and side panel.">
         <Toggle label="Recorder buttons" checked={settings.recorderControls} onChange={(recorderControls) => update({ recorderControls })} />
       </Row>
+      <SurroundAudioFix />
 
       {cur && <div className="set-subhead rec-panel-head">{cur.name}</div>}
       {cur?.id === "amd" && <AmdPanel {...panel} />}

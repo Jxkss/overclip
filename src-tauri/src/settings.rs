@@ -27,6 +27,8 @@ pub struct AppSettings {
     pub recorder_controls: bool,
     #[serde(default = "default_true")]
     pub screenshots_from_clip_folders: bool,
+    #[serde(default = "default_true")]
+    pub fix_surround_audio: bool,
     #[serde(default = "default_recorder")]
     pub recorder: String,
     #[serde(default)]
@@ -120,6 +122,7 @@ impl Default for AppSettings {
             mic_hotkeys: false,
             recorder_controls: true,
             screenshots_from_clip_folders: true,
+            fix_surround_audio: true,
             recorder: default_recorder(),
             recorder_hotkeys: RecorderHotkeys::default(),
             ui: UiSettings::default(),

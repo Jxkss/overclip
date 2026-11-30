@@ -65,6 +65,7 @@ export interface AppSettings {
   micHotkeys: boolean;
   recorderControls: boolean;
   screenshotsFromClipFolders: boolean;
+  fixSurroundAudio: boolean;
   recorder: RecorderId | "auto";
   recorderHotkeys: { nvidia: HotkeySet; medal: HotkeySet };
   ui: UiSettings;
@@ -202,4 +203,16 @@ export interface RecorderOverview {
   obs: ObsStatus;
   nvidia: HotkeyAppStatus;
   medal: HotkeyAppStatus;
+}
+
+export interface AudioFixStatus {
+  ffmpeg: string | null;
+  fixed: number;
+  scanning: boolean;
+}
+
+export interface AudioFixScan {
+  checked: number;
+  fixed: number;
+  failed: number;
 }

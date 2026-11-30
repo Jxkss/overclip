@@ -1,4 +1,5 @@
 mod amd;
+mod audiofix;
 mod audio;
 mod audio_icon;
 mod clips;
@@ -40,6 +41,7 @@ struct AppState {
     clips: Arc<ClipService>,
     screenshots: Arc<ScreenshotService>,
     thumbs: Arc<ThumbService>,
+    audio_fix: Arc<audiofix::AudioFixer>,
     deafened: AtomicBool,
     overlay_active: Arc<AtomicBool>,
     panel_mode: AtomicBool,
@@ -114,6 +116,9 @@ fn apply_settings(app: &AppHandle, state: &AppState, mut settings: AppSettings) 
     }
     if prev.extra_clip_directories != settings.extra_clip_directories {
         state.clips.extras_changed();
+    }
+    if prev.clips_directory != settings.clips_directory || prev.fix_surround_audio != settings.fix_surround_audio {
+        state.audio_fix.rewatch();
     }
     if prev.screenshots_directory != settings.screenshots_directory
         || prev.screenshots_from_clip_folders != settings.screenshots_from_clip_folders
@@ -459,6 +464,18 @@ async fn recorder_set_replay(app: AppHandle, state: State<'_, AppState>, on: boo
 }
 
 #[tauri::command]
+async fn audio_fix_status(state: State<'_, AppState>) -> Result<audiofix::AudioFixStatus, String> {
+    let fixer = Arc::clone(&state.audio_fix);
+    blocking(move || Ok(fixer.status())).await
+}
+
+#[tauri::command]
+async fn audio_fix_scan(state: State<'_, AppState>) -> Result<(), String> {
+    let fixer = Arc::clone(&state.audio_fix);
+    blocking(move || fixer.scan_existing()).await
+}
+
+#[tauri::command]
 async fn amd_set_settings(app: AppHandle, settings: amd::RecorderSettings) -> Result<amd::AmdStatus, String> {
     let notify = recorder_notify(&app);
     blocking(move || amd::set_settings(notify, settings)).await
@@ -765,12 +782,29 @@ pub fn run() {
                 Arc::clone(&thumbs),
                 Arc::clone(&overlay_active),
             );
+            let audio_fix = {
+                let clips = Arc::clone(&clips);
+                let app = handle.clone();
+                audiofix::AudioFixer::start(Arc::clone(&settings), move |report| match report {
+                    audiofix::Report::Fixed(path) => {
+                        clips.request_rescan();
+                        let _ = app.emit("audio-fixed", path.to_string_lossy().into_owned());
+                    }
+                    audiofix::Report::Scanned(result) => {
+                        if result.fixed > 0 {
+                            clips.request_rescan();
+                        }
+                        let _ = app.emit("audio-fix-scan", result);
+                    }
+                })
+            };
 
             app.manage(AppState {
                 settings: Arc::clone(&settings),
                 clips,
                 screenshots: shots,
                 thumbs,
+                audio_fix,
                 deafened: AtomicBool::new(false),
                 overlay_active,
                 panel_mode: AtomicBool::new(false),
@@ -857,6 +891,8 @@ pub fn run() {
             finish_setup,
             open_external,
             recorder_status,
+            audio_fix_status,
+            audio_fix_scan,
             recorder_action,
             recorder_set_replay,
             amd_set_settings,

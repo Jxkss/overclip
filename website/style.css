@@ -1274,3 +1274,7 @@ html.js .steps[data-reveal]:not(.is-in) li::before {
     grid-template-columns: 1fr;
   }
 }
+
+.callout a {
+  color: var(--accent);
+}

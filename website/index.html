@@ -20,7 +20,7 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#0d0d0d" />
     <link rel="icon" href="assets/favicon.png" />
-    <link rel="stylesheet" href="style.css?v=14" />
+    <link rel="stylesheet" href="style.css?v=15" />
     <script>
       document.documentElement.classList.add("js");
     </script>
@@ -237,10 +237,11 @@
             <div>
               <h3>Clips with no sound in Windows' Photos or Media Player?</h3>
               <p>
-                With a surround headset or virtual surround (SteelSeries Sonar, Razer THX, and so on), AMD's "Automatic" audio
-                setting records 7.1 sound. Windows' own player and trimmer can't decode that, so clips play silent and refuse
-                to save after a trim. Set <strong>Audio channels</strong> to <strong>Stereo</strong> in Overclip and every new
-                clip plays everywhere. You'll still hear surround while you play.
+                With a surround headset or virtual surround (SteelSeries Sonar, Razer THX, and so on), recorders can save 7.1
+                sound. Windows' own player and trimmer can't decode that, so clips play silent and refuse to save after a trim.
+                Overclip spots new 7.1 clips the moment they're saved and converts their audio to stereo, leaving the video
+                untouched, and can fix the ones you already have. You'll still hear surround while you play. (Uses
+                <a href="https://ffmpeg.org">FFmpeg</a>, a free tool you install once.)
               </p>
             </div>
           </div>
@@ -434,8 +435,9 @@
             <summary>My clips have no sound in Windows' Photos or Media Player.</summary>
             <p>
               Your recorder probably saved 7.1 surround sound, which happens with surround headsets or apps like SteelSeries
-              Sonar. Windows' own apps can't play it. With AMD Software, set Settings → Recording → Audio channels to
-              <strong>Stereo</strong> in Overclip; new clips will play everywhere.
+              Sonar. Windows' own apps can't play it. Overclip converts new 7.1 clips to stereo automatically (Settings →
+              Recording → <strong>Convert 7.1 audio to stereo</strong>), and <strong>Check existing clips</strong> fixes older
+              ones. It needs FFmpeg: <code>winget install Gyan.FFmpeg</code>.
             </p>
           </details>
           <details>

@@ -122,6 +122,7 @@ const DEFAULTS: AppSettings = {
   micHotkeys: false,
   recorderControls: true,
   screenshotsFromClipFolders: true,
+  fixSurroundAudio: true,
   recorder: "auto",
   recorderHotkeys: {
     nvidia: { saveReplay: "Alt+F10", record: "Alt+F9", screenshot: "Alt+F1" },
@@ -330,6 +331,11 @@ export function installDemoBackend() {
           return mixer;
         case "recorder_status":
           return overview();
+        case "audio_fix_status":
+          return { ffmpeg: "C:\ffmpeg\bin\ffmpeg.exe", fixed: 0, scanning: false };
+        case "audio_fix_scan":
+          window.setTimeout(() => void emit("audio-fix-scan", { checked: 64, fixed: 0, failed: 0 }), 1500);
+          return null;
         case "recorder_set_replay": {
           const on = args.on as boolean;
           const id = overview().current?.id;

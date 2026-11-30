@@ -216,6 +216,7 @@ export default function Overlay() {
     setSettingsOpen(true);
   });
   useTauriEvent<string>("hotkey-error", (msg) => toast(msg, "error"));
+  useTauriEvent<string>("audio-fixed", (path) => toast(`Converted ${path.split(/[\\/]/).pop()} to stereo audio`));
 
   useEffect(() => {
     const focusSearch = (selectAll: boolean) => {
